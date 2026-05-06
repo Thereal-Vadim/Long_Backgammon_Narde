@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #1f9c8a 0%, #0e5f54 80%);
+    color: #f4ede1;
+    font-family: 'Inter', system-ui, sans-serif;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+
+  canvas {
+    display: block;
+  }
+}
+
+@layer components {
+  .ui-pill {
+    @apply rounded-full bg-black/40 backdrop-blur px-4 py-2 text-sm font-medium tracking-wide;
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 rounded-2xl bg-board-accent/90 hover:bg-board-accent text-checker-black font-semibold uppercase tracking-wider shadow-soft transition;
+  }
+
+  .btn-ghost {
+    @apply px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur text-checker-white font-medium transition;
+  }
+}
