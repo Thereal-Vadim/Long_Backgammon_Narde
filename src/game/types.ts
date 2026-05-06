@@ -11,7 +11,10 @@ export interface Move {
   player: PlayerColor;
   from: number; // 0-23
   to: number; // 0-23. For bear-off, we can use a special value like -1 or 24.
-  dieValue: number; // The die value used for this move
+  /** Steps to move: one die, or full sum when `combined` is true (two dice as one move). */
+  dieValue: number;
+  /** When true, this move uses two dice at once (sum of two values from `movesLeft`). */
+  combined?: boolean;
 }
 
 export interface GameState {

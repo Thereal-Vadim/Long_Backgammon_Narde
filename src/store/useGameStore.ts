@@ -1,7 +1,17 @@
 import { create } from 'zustand';
 import type { GameState, Move } from '../game/types';
-import { createInitialState, startTurn, makeMove, endTurn } from '../game/engine';
+import { createInitialState, startTurn, makeMove, endTurn, passTurnIfBlocked } from '../game/engine';
 import { getAvailableMoves } from '../game/rules';
+
+const AUTO_ROLL_KEY = 'long-backgammon:autoRoll';
+
+function readStoredAutoRoll(): boolean {
+  try {
+    return localStorage.getItem(AUTO_ROLL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 interface GameStore extends GameState {
   // Actions
@@ -11,6 +21,10 @@ interface GameStore extends GameState {
   attemptMove: (move: Move) => boolean;
   passTurn: () => void;
   getValidMoves: () => Move[];
+
+  /** Roll dice automatically when a turn begins and no roll is pending. */
+  autoRoll: boolean;
+  setAutoRoll: (value: boolean) => void;
   
   // UI State (for highlights etc)
   selectedPoint: number | null;
@@ -23,9 +37,20 @@ export const useGameStore = create<GameStore>((set, get) => ({
   
   selectedPoint: null,
   isRolling: false,
+  autoRoll: typeof localStorage !== 'undefined' ? readStoredAutoRoll() : false,
+
+  setAutoRoll: (value) => {
+    try {
+      localStorage.setItem(AUTO_ROLL_KEY, value ? '1' : '0');
+    } catch {
+      /* ignore quota / private mode */
+    }
+    set({ autoRoll: value });
+  },
 
   initGame: () => {
-    set({ ...createInitialState(), selectedPoint: null, isRolling: false });
+    const { autoRoll } = get();
+    set({ ...createInitialState(), selectedPoint: null, isRolling: false, autoRoll });
   },
 
   rollDice: () => {
@@ -41,15 +66,22 @@ export const useGameStore = create<GameStore>((set, get) => ({
   attemptMove: (move: Move) => {
     const state = get();
     try {
-      const newState = makeMove(state, move);
-      
-      // Auto-end turn if no moves left
-      if (newState.movesLeft.length === 0 && !newState.winner) {
-        set({ ...endTurn(newState), selectedPoint: null });
-      } else {
-        // Очищаем выделение после успешного хода
+      let newState = makeMove(state, move);
+
+      if (newState.winner) {
         set({ ...newState, selectedPoint: null });
+        return true;
       }
+
+      // Все кубики сыграны — передаём ход
+      if (newState.movesLeft.length === 0) {
+        set({ ...endTurn(newState), selectedPoint: null });
+        return true;
+      }
+
+      // Остались кубики, но ни одного легального хода — пропускаем остаток хода
+      newState = passTurnIfBlocked(newState);
+      set({ ...newState, selectedPoint: null });
       return true;
     } catch (e) {
       console.warn("Move rejected:", e);

@@ -1,5 +1,7 @@
 # Long Backgammon Narde
 
+**Version:** 1.0 (Stable) · **Publisher:** Kefir Software Company
+
 Mobile-first Android game built with **React + Vite + TypeScript**, rendering the
 board with **PixiJS v8** for buttery-smooth 60 FPS, and packaged for Android via
 **Capacitor**.

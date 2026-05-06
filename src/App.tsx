@@ -123,10 +123,16 @@ function resolveDropTarget(
   return null;
 }
 
+/** When several legal moves hit the same destination, prefer using one die before spending both. */
+function compareMovesSameDestination(a: Move, b: Move): number {
+  if (Boolean(a.combined) !== Boolean(b.combined)) return a.combined ? 1 : -1;
+  return a.dieValue - b.dieValue;
+}
+
 function pickMoveForDrop(from: number, to: number, state: GameState): Move | null {
   const candidates = getAvailableMoves(state).filter((m) => m.from === from && m.to === to);
   if (candidates.length === 0) return null;
-  candidates.sort((a, b) => a.dieValue - b.dieValue);
+  candidates.sort(compareMovesSameDestination);
   return candidates[0];
 }
 
@@ -244,6 +250,19 @@ export function App() {
   const selectedPoint = useGameStore((s) => s.selectedPoint);
   const movesLeft = useGameStore((s) => s.movesLeft);
   const turn = useGameStore((s) => s.turn);
+  const winner = useGameStore((s) => s.winner);
+  const isRolling = useGameStore((s) => s.isRolling);
+  const autoRoll = useGameStore((s) => s.autoRoll);
+
+  useEffect(() => {
+    if (!autoRoll || winner || movesLeft.length > 0 || isRolling) return;
+    const id = window.setTimeout(() => {
+      const st = useGameStore.getState();
+      if (!st.autoRoll || st.winner || st.movesLeft.length > 0 || st.isRolling) return;
+      st.rollDice();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [autoRoll, turn, movesLeft.length, winner, isRolling]);
 
   useEffect(() => {
     if (!pixiContainerRef.current) return;
@@ -419,7 +438,7 @@ export function App() {
     if (state.selectedPoint !== null) {
       const validMoves = getAvailableMoves(state).filter((m) => m.from === state.selectedPoint && m.to === idx);
       if (validMoves.length > 0) {
-        validMoves.sort((a, b) => a.dieValue - b.dieValue);
+        validMoves.sort(compareMovesSameDestination);
         performMove(validMoves[0]);
       } else {
         // If clicked on an empty zone that isn't a valid move, just deselect
@@ -469,7 +488,7 @@ export function App() {
         (m) => m.from === state.selectedPoint && m.to === idx
       );
       if (validMoves.length > 0) {
-        validMoves.sort((a, b) => a.dieValue - b.dieValue);
+        validMoves.sort(compareMovesSameDestination);
         performMove(validMoves[0]);
         return;
       }

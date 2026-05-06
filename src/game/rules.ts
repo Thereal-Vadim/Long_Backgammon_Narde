@@ -61,6 +61,18 @@ export function getDestination(
 }
 
 /**
+ * Total steps when playing two dice as a single move: both dice from a non-double roll,
+ * or any two equal dice still available on a double roll.
+ */
+export function getCombinedDieTotal(movesLeft: number[]): number | null {
+  if (movesLeft.length < 2) return null;
+  const uniq = Array.from(new Set(movesLeft));
+  if (uniq.length === 1) return movesLeft[0] * 2;
+  if (movesLeft.length === 2 && uniq.length === 2) return movesLeft[0] + movesLeft[1];
+  return null;
+}
+
+/**
  * Validates if a block of 6 is legal.
  * A block of 6 is ILLEGAL if there is NO opponent checker ahead of it.
  */
@@ -128,7 +140,13 @@ export function isSixPrimeLegal(board: BoardState, player: PlayerColor, opponent
 
 export function isValidMove(state: GameState, move: Move): boolean {
   if (state.turn !== move.player) return false;
-  if (!state.movesLeft.includes(move.dieValue)) return false;
+
+  const combinedTotal = move.combined ? getCombinedDieTotal(state.movesLeft) : null;
+  if (move.combined) {
+    if (combinedTotal === null || combinedTotal !== move.dieValue) return false;
+  } else if (!state.movesLeft.includes(move.dieValue)) {
+    return false;
+  }
 
   const point = state.board[move.from];
   if (point.player !== move.player || point.count === 0) return false;
@@ -195,6 +213,8 @@ export function getAvailableMoves(state: GameState): Move[] {
   // Deduplicate die values to avoid returning duplicate moves for doubles
   const uniqueDice = Array.from(new Set(state.movesLeft));
 
+  const combined = getCombinedDieTotal(state.movesLeft);
+
   for (let i = 0; i < 24; i++) {
     const point = state.board[i];
     if (point.player === player && point.count > 0) {
@@ -202,6 +222,15 @@ export function getAvailableMoves(state: GameState): Move[] {
         const to = getDestination(state.board, player, i, dieValue);
         if (to !== null) {
           const move: Move = { player, from: i, to, dieValue };
+          if (isValidMove(state, move)) {
+            moves.push(move);
+          }
+        }
+      }
+      if (combined !== null) {
+        const to = getDestination(state.board, player, i, combined);
+        if (to !== null) {
+          const move: Move = { player, from: i, to, dieValue: combined, combined: true };
           if (isValidMove(state, move)) {
             moves.push(move);
           }

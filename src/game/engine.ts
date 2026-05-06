@@ -85,10 +85,27 @@ export function makeMove(state: GameState, move: Move): GameState {
     newBlackHeadMoves++;
   }
 
-  // Удаляем использованный кубик
-  const dieIndex = state.movesLeft.indexOf(move.dieValue);
   const newMovesLeft = [...state.movesLeft];
-  newMovesLeft.splice(dieIndex, 1);
+  if (move.combined) {
+    const uniq = Array.from(new Set(newMovesLeft));
+    if (uniq.length === 1) {
+      const d = uniq[0];
+      const i0 = newMovesLeft.indexOf(d);
+      newMovesLeft.splice(i0, 1);
+      const i1 = newMovesLeft.indexOf(d);
+      newMovesLeft.splice(i1, 1);
+    } else {
+      const a = uniq[0];
+      const b = uniq[1];
+      const i0 = newMovesLeft.indexOf(a);
+      newMovesLeft.splice(i0, 1);
+      const i1 = newMovesLeft.indexOf(b);
+      newMovesLeft.splice(i1, 1);
+    }
+  } else {
+    const dieIndex = newMovesLeft.indexOf(move.dieValue);
+    newMovesLeft.splice(dieIndex, 1);
+  }
 
   // Проверка на победу
   let winner = state.winner;
@@ -107,6 +124,19 @@ export function makeMove(state: GameState, move: Move): GameState {
   };
 
   return newState;
+}
+
+/**
+ * If dice remain but no legal move exists (e.g. after playing part of the roll),
+ * the rest of the turn is forfeited and the opponent plays.
+ */
+export function passTurnIfBlocked(state: GameState): GameState {
+  if (state.winner) return state;
+  if (state.movesLeft.length === 0) return state;
+  if (getAvailableMoves(state).length === 0) {
+    return endTurn(state);
+  }
+  return state;
 }
 
 export function endTurn(state: GameState): GameState {

@@ -1,6 +1,7 @@
 import { useGameStore } from '../store/useGameStore';
 import { motion } from 'framer-motion';
 import { CHECKERS_PER_PLAYER } from '../game/constants';
+import { APP_PUBLISHER, APP_VERSION_DISPLAY } from '../appMeta';
 import { useState, type ReactNode } from 'react';
 import type { PlayerColor } from '../game/types';
 
@@ -49,6 +50,7 @@ export function HUD() {
           onNewGame={startNewGame}
         />
       )}
+      <HudCreditsStrip />
     </div>
   );
 }
@@ -140,6 +142,7 @@ function MainMenuOverlay({
             Settings
           </MenuButton>
         </div>
+        <CreditsBlock className="mt-8 border-t border-white/10 pt-5" />
       </motion.div>
     </ModalShell>
   );
@@ -184,6 +187,10 @@ function SettingsPanel({
             </MenuButton>
           </SettingsBlock>
 
+          <SettingsBlock title="Dice">
+            <AutoRollToggle />
+          </SettingsBlock>
+
           <SettingsBlock title="Controls">
             <p className="text-sm leading-6 text-white/65">
               Tap a checker to select it, tap a highlighted point to move, or drag the top checker directly onto a valid destination.
@@ -196,6 +203,8 @@ function SettingsPanel({
               <DisabledSetting label="Haptics" />
             </div>
           </SettingsBlock>
+
+          <CreditsBlock className="border-t border-white/10 pt-4" compact />
         </div>
       </motion.div>
     </ModalShell>
@@ -242,6 +251,40 @@ function MenuButton({
   );
 }
 
+function AutoRollToggle() {
+  const autoRoll = useGameStore((s) => s.autoRoll);
+  const setAutoRoll = useGameStore((s) => s.setAutoRoll);
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={autoRoll}
+      onClick={() => setAutoRoll(!autoRoll)}
+      className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:bg-white/[0.07]"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-bold text-white/90">Auto roll</div>
+        <div className="mt-0.5 text-xs leading-snug text-white/50">
+          Roll the dice automatically when your turn starts.
+        </div>
+      </div>
+      <span
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${
+          autoRoll ? 'bg-amber-400/90' : 'bg-white/15'
+        }`}
+        aria-hidden
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-200 ${
+            autoRoll ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
 function SettingsBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -260,6 +303,30 @@ function DisabledSetting({ label }: { label: string }) {
       <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">
         Soon
       </span>
+    </div>
+  );
+}
+
+function CreditsBlock({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+  return (
+    <div className={`text-center ${className}`}>
+      <p className={`font-medium text-white/45 ${compact ? 'text-[11px] leading-relaxed' : 'text-xs leading-relaxed'}`}>
+        Creator: {APP_PUBLISHER}
+      </p>
+      <p className={`mt-1 font-bold text-amber-100/55 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
+        Version {APP_VERSION_DISPLAY}
+      </p>
+    </div>
+  );
+}
+
+/** Thin always-visible credits when no modal covers the board. */
+function HudCreditsStrip() {
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-0 right-0 z-[5] flex justify-center px-4">
+      <p className="max-w-md text-center text-[10px] font-medium leading-snug text-white/40">
+        {APP_PUBLISHER} · {APP_VERSION_DISPLAY}
+      </p>
     </div>
   );
 }
